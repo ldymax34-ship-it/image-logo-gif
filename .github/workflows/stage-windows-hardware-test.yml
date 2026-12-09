@@ -54,7 +54,6 @@ jobs:
             gh release create "$TEST_TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --target "$GITHUB_SHA" \
               --title "Signed candidate $TEST_TAG" \
               --notes "Isolated manual test package. Not used by the automatic updater." \
               --draft \

@@ -1,5 +1,7 @@
+import { realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export function previewReleaseNotes(version) {
   if (version === '0.9.7') return `${version}：Windows 降低了 NVIDIA H.264 硬件编码的驱动要求，改善 RTX 3060 兼容性。探测失败时显示具体原因，下载更新后可一键重启。`;
@@ -45,4 +47,4 @@ async function main() {
   await writeFile(resolve(output), `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

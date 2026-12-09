@@ -1,5 +1,7 @@
+import { realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { assertUpdaterSignature } from './create-preview-manifest.mjs';
 
 export function buildMacCandidateManifest({ version, notes, pubDate, macUrl, macSignature }) {
@@ -36,4 +38,4 @@ async function main() {
   await writeFile(resolve(output), `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();
