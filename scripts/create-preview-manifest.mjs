@@ -4,7 +4,7 @@ import { basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export function previewReleaseNotes(version) {
-  if (version === '0.9.7') return `${version}：Windows 降低了 NVIDIA H.264 硬件编码的驱动要求，改善 RTX 3060 兼容性。探测失败时显示具体原因，下载更新后可一键重启。`;
+  if (version === '0.9.7') return "改善 RTX 3060 等显卡的视频导出兼容性，显卡加速不可用时提示原因更清楚。新版支持一键重启更新。本次需要下载完整安装包，更新前请保存工作。";
   return `${version}：新增单图压缩与细节缩放，重排视频转 GIF 工作区，修复 GIF 计算参数、取消与保存状态。`;
 }
 
