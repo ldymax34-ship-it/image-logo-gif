@@ -48,7 +48,7 @@ Windows 压缩包于 2026-08-24 从 `BtbN/FFmpeg-Builds` 固定 GitHub Release `
 ## 验收边界
 
 - macOS arm64：已在本机使用仓库内 sidecar 真实验证 MP4/MOV → GIF、中文+空格路径、输出 GIF 元数据、两任务顺序、运行中终止、失败后继续和输入文件不覆盖。
-- Windows x64：已验证随包文件为 PE32+ x86-64，Tauri `externalBin` target-triple 命名正确；尚未完成 Windows 原生构建或交互式实机任务，不能宣称 Windows 实机通过。
+- Windows x64：已验证随包文件为 PE32+ x86-64，Tauri `externalBin` target-triple 命名正确；0.9.7 已完成 Windows 原生 CI 构建，以及 CPU H.264、文字水印和 GIF 转换。Windows 交互式安装与 RTX 3060 硬件导出待用户验证。
 
 
 ## 字体资源
