@@ -2,6 +2,9 @@ name: Publish pinned Windows NVENC runtime
 
 on:
   workflow_dispatch:
+  push:
+    branches: [release/0.9.7-nvenc-compat]
+    paths: [.github/workflows/publish-compat-runtime.yml]
 
 permissions:
   actions: read
