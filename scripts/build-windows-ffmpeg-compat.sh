@@ -8,7 +8,7 @@ fi
 
 mkdir -p "$1"
 output_directory="$(cd "$1" && pwd -P)"
-image='ghcr.io/ffmpeg-builds/ffmpeg-builds/win64-gpl-9.0@sha256:e6bbf9fb0257eaeb06381d69d5fc7610d8759c7d0e34c291a7b1d901a3c8b5b7'
+image='ghcr.io/ffmpeg-builds/ffmpeg-builds/win64-gpl-9.0@sha256:46c5239c0539636740811e4f7844b03ce9edee4739f2cde83ab8bb97d013c8f5'
 ffmpeg_revision='9d4ca21220bfd3f06fc8bfc90ddf0f6d0a484611'
 nvenc_revision='833faee5f7b8d3f56444347c587f4aed11ee213f'
 
