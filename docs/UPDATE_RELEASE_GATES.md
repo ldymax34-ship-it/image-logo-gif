@@ -38,3 +38,15 @@ CI 可以并行构建并签名 macOS Apple Silicon 与 Windows x64 产物，但*
 - 阶段 1 macOS 实机更新验证
 
 不得为绕过平台分阶段而从公共清单删除某一平台字段；应使用候选清单/候选 Release，将公共正式清单保持为完整且一致的双平台结构。
+
+## Windows 增量更新验证
+
+对 0.9.5 和 0.9.6 的真实 NSIS 安装包做 Zstandard 差分并还原，目标包 SHA-256 一致。现有固实压缩方案的全包为 314,409,080 B，差分为 314,363,533 B，只减少 45,547 B。
+
+将两包里的相同文件分别用 NSIS 逐文件压缩，生成仅用于测量的两个原型。仅主程序和卸载程序不同。目标原型为 311,648,104 B，差分为 4,905,622 B，减少 98.43%，还原文件与原型的 SHA-256 一致。此测量使用临时原型，签名、真实安装和自动回退待验收。
+
+候选链路保留完整签名安装包。桥接版一次性完成普通更新并缓存完整安装包。后续以该包为基准下载差分、在临时目录还原目标包，经现有发布公钥验签后执行原安装流程。基准缺失、还原失败或验签失败时，使用完整包并按同一规则验签。没有足够差分收益的版本直接发布完整包。
+
+验收需在 Windows 用连续两个签名候选版本完成，记录实际传输量、退出前导出保护、签名失败处理、下载中断后旧版启动、更新重启和卸载。macOS 继续使用现有更新路径。
+
+[Tauri 更新器](https://v2.tauri.app/plugin/updater/) · [Tauri NSIS 模板](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.11.4/crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi) · [Zstandard 差分参数](https://github.com/facebook/zstd/blob/v1.5.7/programs/zstd.1.md)

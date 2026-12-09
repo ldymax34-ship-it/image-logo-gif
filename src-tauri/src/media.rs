@@ -2031,25 +2031,19 @@ struct EncoderProbeResult {
     reason: String,
 }
 
-/// Concise, bounded tail of FFmpeg stderr: the last few non-empty lines joined,
-/// truncated so the capability payload never balloons from a verbose failure.
-fn stderr_summary(stderr: &str, max_chars: usize) -> String {
-    let lines: Vec<&str> = stderr
+/// FFmpeg logs encoder initialization errors before the output failure they cause.
+fn encoder_probe_error_summary(stderr: &str) -> String {
+    let summary = stderr
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
-        .collect();
-    let tail = if lines.len() > 3 {
-        &lines[lines.len() - 3..]
-    } else {
-        &lines[..]
-    };
-    let summary = tail.join(" | ");
-    let summary: String = summary.chars().take(max_chars).collect();
+        .take(3)
+        .collect::<Vec<_>>()
+        .join(" | ");
     if summary.is_empty() {
         "无错误输出".to_string()
     } else {
-        summary
+        summary.chars().take(320).collect()
     }
 }
 
@@ -2169,6 +2163,9 @@ fn probe_encoder(ffmpeg: &Path, ffprobe: &Path, backend: EncoderBackend) -> Enco
     ));
     let mut args = vec![
         OsString::from("-hide_banner"),
+        OsString::from("-loglevel"),
+        OsString::from("error"),
+        OsString::from("-nostats"),
         OsString::from("-nostdin"),
         OsString::from("-y"),
         OsString::from("-f"),
@@ -2215,12 +2212,12 @@ fn probe_encoder(ffmpeg: &Path, ffprobe: &Path, backend: EncoderBackend) -> Enco
     };
 
     if !encode_output.status.as_ref().is_some_and(|s| s.success()) {
-        let stderr = String::from_utf8_lossy(&encode_output.stderr).into_owned();
+        let stderr = String::from_utf8_lossy(&encode_output.stderr);
         let _ = fs::remove_file(&temp);
         return EncoderProbeResult {
             backend,
             available: false,
-            reason: stderr_summary(&stderr, 320),
+            reason: encoder_probe_error_summary(&stderr),
         };
     }
 
@@ -9430,6 +9427,22 @@ mod tests {
             "invalid argument",
             Nvenc
         ));
+    }
+
+    #[test]
+    fn encoder_probe_summary_preserves_nvenc_driver_error_and_requirement() {
+        let stderr = concat!(
+            "[h264_nvenc @ 0x0] Driver does not support the required nvenc API version. Required: 13.1 Found: 13.0\n",
+            "[h264_nvenc @ 0x0] The minimum required Nvidia driver for nvenc is 610.00 or newer\n",
+            "[vost#0:0/h264_nvenc @ 0x0] Error while opening encoder\n",
+            "[out#0/mp4 @ 0x0] Nothing was written into output file, because at least one of its streams received no packets.\n",
+            "frame= 0 fps=0.0 q=0.0 Lsize= 0KiB time=N/A\n",
+            "Conversion failed!\n",
+        );
+        let summary = super::encoder_probe_error_summary(stderr);
+        assert!(summary.contains("Required: 13.1 Found: 13.0"), "{summary}");
+        assert!(summary.contains("610.00 or newer"), "{summary}");
+        assert!(!summary.contains("Nothing was written"), "{summary}");
     }
 
     #[test]

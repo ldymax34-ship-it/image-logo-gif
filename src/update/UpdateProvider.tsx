@@ -151,7 +151,6 @@ export function createUpdateCoordinator(options: CoordinatorOptions) {
     schedule: () => publish({ ...state, status: state.status === 'idle' ? 'scheduled' : state.status }),
     checkForUpdate: (manual = false) => runCheck(manual ? 'manual' : 'automatic'),
     download,
-    requestInstall,
     install,
     hideDialog: () => publish({ ...state, dialogOpen: false }),
     showDialog: () => publish({ ...state, dialogOpen: true }),

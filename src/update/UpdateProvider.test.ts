@@ -59,7 +59,7 @@ describe('updater single-flight coordinator', () => {
     expect(coordinator.getState()).toMatchObject({ status: 'available', update: next });
   });
 
-  it('installs and restarts exactly once even when confirmation is clicked repeatedly', async () => {
+  it('installs and restarts exactly once when the update button is clicked repeatedly', async () => {
     const pending = deferred<void>(); const update = handle({ install: vi.fn(() => pending.promise) }); const { adapter, coordinator } = setup({ check: vi.fn(async () => update) });
     await coordinator.checkForUpdate(true); await coordinator.download();
     const first = coordinator.install(); const second = coordinator.install();

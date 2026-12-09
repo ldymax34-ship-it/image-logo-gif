@@ -6,7 +6,7 @@
 
 ## 当前状态
 
-当前版本为 **0.9.6**，支持 Windows x64 与 macOS Apple Silicon。新增单图压缩、细节缩放对比，以及视频转 GIF 的真实计算、动画预览与复用结果保存流程；修复 GIF 计算参数、取消和保存状态问题。安装包和更新说明见 [v0.9.6 发布页](https://github.com/ldymax34-ship-it/image-logo-gif/releases/tag/v0.9.6)，应用继续通过现有 Preview 更新频道分发。
+0.9.7 适用于 Windows x64 与 macOS Apple Silicon。Windows 的 NVIDIA H.264 硬件编码使用 NVENC 11.1，目标最低 NVIDIA 驱动为 471.41。硬件探测失败时可查看 FFmpeg 的首条错误。安装包及更新说明见 [GitHub Releases](https://github.com/ldymax34-ship-it/image-logo-gif/releases)。
 
 `0.9.0` 是既有 Logo / CPR 业务逻辑与 Render Plan 的冻结基线，不再表示当前安装包版本。后续工具入口和交互优化保持现有 Render Plan 与导出链路，`v1.0` 仍作为后续独立升级里程碑。
 
@@ -177,7 +177,7 @@ Preview 包未使用正式商业签名：Windows 可能显示 SmartScreen，macO
 
 桌面客户端只读取公开二进制分发仓库的 Preview 清单 `latest-preview.json`，使用 Tauri Updater 的独立签名验证更新包；素材处理仍完全在本地完成。更新不会将安装包提交到 Git 历史，也不会上传图片或工作台数据。
 
-更新为提示式流程：首屏后延迟检查，用户主动下载；安装前检查导出、聚焦编辑、未保存设置和确认弹窗等活动状态，并要求二次确认。当前不会读取 Stable `latest.json`。Updater 签名不等同于 Windows Authenticode、macOS Developer ID 或公证。
+更新为提示式流程：首屏后延迟检查，用户主动下载；安装前检查导出、聚焦编辑、未保存设置和确认弹窗等活动状态，条件满足后点一次「重启更新」即可安装。当前不会读取 Stable `latest.json`。Updater 签名不等同于 Windows Authenticode、macOS Developer ID 或公证。
 
 发布到公开二进制仓库的 Actions 需要 `RELEASE_REPOSITORY_TOKEN`：该 token 必须是仅对分发仓库授予 Contents 读写权限的 fine-grained PAT。完整发布和 Windows 实机步骤见 [自动更新说明](docs/AUTO_UPDATE_PLAN.md) 与 [Windows 测试说明](docs/WINDOWS_UPDATER_TEST.md)。
 

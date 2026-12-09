@@ -15,15 +15,23 @@
 |---|---|---|---|---|---:|
 | macOS arm64 | `ffmpeg-aarch64-apple-darwin` | `@ffmpeg-installer/darwin-arm64@4.1.5` | FFmpeg `4.4`，`92718-g092cb17983` | `a2ad6f0fc42a3c8f5183ef1d53e906d6bb35478d14a6b67175c30ce6c17e9214` | 36,766,920 B |
 | macOS arm64 | `ffprobe-aarch64-apple-darwin` | `@ffprobe-installer/darwin-arm64@5.0.1` | FFprobe `n4.4.1` | `c846d5db9d3b5bc33f987725e21f3ea14953931221c191575918e907ad6c18ff` | 18,187,448 B |
-| Windows x64 | `ffmpeg-x86_64-pc-windows-msvc.exe` | `BtbN/FFmpeg-Builds` `autobuild-2026-08-23-13-03` | FFmpeg `n9.0.1-6-g9d4ca21220` | `e3a2512b56eebc3b2b8c9e435ceb0fa055e003eee075d8a960a16ddfe9e0c933` | 144,862,208 B |
-| Windows x64 | `ffprobe-x86_64-pc-windows-msvc.exe` | `BtbN/FFmpeg-Builds` `autobuild-2026-08-23-13-03` | FFprobe `n9.0.1-6-g9d4ca21220` | `5aa91156c5bc7e06b5682fc2a9ae2c52f52681ba8d951c207746739199e68d46` | 144,658,432 B |
+| Windows x64 | `ffmpeg-x86_64-pc-windows-msvc.exe` | 固定 BtbN 工具链，NVENC 11.1 | FFmpeg `9d4ca21220` + OpenAPV 1.1 官方修复 | `e88dafa9f286f089d8f964b4eff2efd058b358cedd837cbf94540941131ca076` | 168,254,464 B |
+| Windows x64 | `ffprobe-x86_64-pc-windows-msvc.exe` | 固定 BtbN 工具链，NVENC 11.1 | FFmpeg `9d4ca21220` + OpenAPV 1.1 官方修复 | `3d588ed048e6bddc5b7f40fff79c235b7152a27c45f2f92304ca9fd8ed43d955` | 168,054,272 B |
+
+### 0.9.7 Windows 运行时
+
+FFmpeg 提交 `9d4ca21220bfd3f06fc8bfc90ddf0f6d0a484611`，nv-codec-headers 提交 `833faee5f7b8d3f56444347c587f4aed11ee213f`，Windows NVENC 11.1 要求 NVIDIA 驱动 471.41 或更高。为兼容构建工具链的 OpenAPV 1.1，应用 FFmpeg 9.0 维护分支补丁 `a7502e5ff39ef53d475b9ee7dd6d4aeb48f047e6`。构建脚本固定镜像摘要并检查 NVENC、AMF、QSV、libx264、drawtext 与 GPL 配置。
+
+Windows 构建从固定发行页下载 ZIP（130,688,046 B），验证 SHA-256 `f0dfcd33a38c5a6aed2c8e6907879f38d13ae212c4b72dc141294cc6d5e341f3`，然后校验表中两项文件。发行页同时提供源码、补丁、构建脚本和校验值。应用内沿用已打包的 GPLv3 许可证。[运行时及源码](https://github.com/ldymax34-ship-it/image-logo-gif/releases/tag/windows-ffmpeg-n9.0.1-nvenc11.1)
+
+### 历史构建（0.9.6 及以前）
 
 Windows 压缩包于 2026-08-24 从 `BtbN/FFmpeg-Builds` 固定 GitHub Release `autobuild-2026-08-23-13-03` 下载；资产 `ffmpeg-n9.0.1-6-g9d4ca21220-win64-gpl-9.0.zip` 的 SHA-256 为 `2f388916565c44f6edcdddd7b01ccc73a2bbc7f107bd615b7247e9c9773f4a09`。二进制配置已复核包含 `--enable-gpl`、`--enable-ffnvcodec`、`--enable-amf`、`--enable-libvpl` 和 `--enable-libx264`，未包含 `--enable-nonfree`。Windows CI 在构建前运行 `scripts/install-windows-ffmpeg.ps1`，对压缩包和两个二进制分别校验 SHA-256 后注入 Tauri sidecar，避免 GitHub 普通 Git 的 100 MB 单文件限制。GPLv3 许可证文本随应用打包为 `resources/licenses/FFmpeg-GPL-3.0.txt`。
 
 ### 0.9.4 构建下载源修复（2026-09-14）
 
 - 上游 README 的 Release Retention Policy 仅保留最近 14 份 daily build（每月最后一份另行保留）；上述 2026-08-23 下载地址现已返回 HTTP 404，导致首轮 0.9.4 Windows CI 在下载阶段失败。
-- 将本机已审计的两份 sidecar 按上表 SHA-256 复核后原样重新压缩，附 GPL-3.0 许可证与来源说明，保存到既有二进制仓库的固定 `windows-ffmpeg-n9.0.1` Release。该归档是只含 sidecar 的重打包，不冒充原上游 ZIP。
+- 将本机已审计的两份 sidecar 按当时记录的 SHA-256 复核后原样重新压缩，附 GPL-3.0 许可证与来源说明，保存到既有二进制仓库的固定 `windows-ffmpeg-n9.0.1` Release。该归档是只含 sidecar 的重打包，不冒充原上游 ZIP。
 - 固定资产：`https://github.com/ldymax34-ship-it/ldymax34-ship-it-brand-material-workbench-releases/releases/download/windows-ffmpeg-n9.0.1/ffmpeg-n9.0.1-6-g9d4ca21220-win64-gpl-9.0-sidecars.zip`。
 - 新归档大小为 110,716,032 B，SHA-256 为 `7e8e99d2c548fa2a8ab54f3b0cdd43c99b7e3524d152059cd9029165382e503a`；两个解压后二进制的版本、大小和 SHA-256 均保持不变。
 - 仅构建脚本的下载地址、归档名与归档哈希改变；仍校验归档和两个二进制，不使用浮动 `latest`，不新增客户端运行时下载。
