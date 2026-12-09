@@ -1,0 +1,46 @@
+name: Publish pinned Windows NVENC runtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48222707225
+          github-token: ${{ github.token }}
+          name: windows-x64-nvenc11-sidecars
+          path: runtime
+      - name: Package audited sidecars and sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd runtime
+          sha256sum -c SHA256SUMS.txt
+          test "$(grep -ao '471.41' ffmpeg.exe | head -1)" = 471.41
+          ! grep -aq '610.00' ffmpeg.exe
+          mkdir ../release
+          cp SHA256SUMS.txt ../release/sidecar-SHA256SUMS.txt
+          wc -c ffmpeg.exe ffprobe.exe > ../release/SIDECAR-SIZES.txt
+          zip -q ../release/ffmpeg-9d4ca21220-nvenc11.1-win64-gpl-sidecars.zip ffmpeg.exe ffprobe.exe SHA256SUMS.txt BUILD-SOURCES.txt FFmpeg-GPL-3.0.txt
+          cp BUILD-SOURCES.txt nv-codec-headers-source.tar.gz openapv-1.1.patch ../release/
+          cd ../release
+          cp ../scripts/build-windows-ffmpeg-compat.sh .
+          curl -fsSL --retry 3 https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/9d4ca21220bfd3f06fc8bfc90ddf0f6d0a484611 -o ffmpeg-source.tar.gz
+          sha256sum * > SHA256SUMS.txt
+      - name: Publish fixed runtime
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_REPOSITORY_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPO=ldymax34-ship-it/ldymax34-ship-it-brand-material-workbench-releases
+          TAG=windows-ffmpeg-n9.0.1-nvenc11.1
+          gh release create "$TAG" --repo "$REPO" --target main --title "Windows FFmpeg NVENC 11.1" --notes "FFmpeg 9d4ca21220 with NVENC 11.1 and upstream OpenAPV 1.1 fix. Windows NVIDIA driver 471.41 or later. Sources, build script, GPLv3 license and checksums included." release/*
