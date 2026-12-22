@@ -44,6 +44,7 @@ export function GlobalDialogs() {
     notifyCompanyLogoReplacement
   } = useAppRuntime();
   const { checkForUpdate } = useUpdate();
+  const bundledAssets = useRef(brandAssets).current;
   const [newGames, setNewGames] = useState(() => brandAssets.filter(asset => asset.logoPixels));
   const usingNewGames = brandAssets.some(asset => asset.logoPixels);
 
@@ -112,7 +113,8 @@ export function GlobalDialogs() {
         ? DEFAULT_BRAND_ASSETS.filter(asset => asset.type === 'logo' && asset.language !== 'custom')
         : newGames) : undefined}
       onRestoreResources={() => {
-        setBrandAssets(DEFAULT_BRAND_ASSETS);
+        setNewGames(bundledAssets.filter(asset => asset.logoPixels));
+        setBrandAssets(bundledAssets);
         notifyBrandResourceMessage('已恢复内置 Logo 资源');
       }}
       onDirtyChange={setSettingsDirty}

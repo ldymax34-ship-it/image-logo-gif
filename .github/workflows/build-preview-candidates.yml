@@ -37,6 +37,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Bundle verified five-language Logo set
+        shell: bash
+        run: bash scripts/prepare-logo-set.sh
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}

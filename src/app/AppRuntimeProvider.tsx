@@ -87,11 +87,11 @@ export function resolveAppActivity(
   return { ...activity, settingsDialogOpen, settingsDirty };
 }
 
-export function AppRuntimeProvider({ children }: { children: ReactNode }) {
+export function AppRuntimeProvider({ children, initialAssets = DEFAULT_BRAND_ASSETS }: { children: ReactNode; initialAssets?: BrandAsset[] }) {
   const [appPreferences, setAppPreferences] = useState<AppPreferencesV1>(() => loadAppPreferences());
   const [activeTool, setActiveTool] = useState<AppTool>(() => resolveStartupTool(appPreferences));
   const [activeModule, setActiveModule] = useState<WorkbenchModule>(() => activeTool === 'custom' ? 'custom' : 'media');
-  const [brandAssets, setBrandAssets] = useState<BrandAsset[]>(DEFAULT_BRAND_ASSETS);
+  const [brandAssets, setBrandAssets] = useState<BrandAsset[]>(initialAssets);
   const [brandLayer, setBrandLayer] = useState<BrandLayerState>(DEFAULT_BRAND_LAYER);
   const [brandSettings, setBrandSettings] = useState<BrandSettingsV1>(() => loadBrandSettings());
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);

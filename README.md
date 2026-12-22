@@ -6,7 +6,9 @@
 
 ## 当前状态
 
-1.0.0 支持在「设置 → Logo 与语种 → 导入亮色版」中一次加载五语种新版 Logo，保留内置原版。新版支持四套渐变、自定义三色和局部配色推荐。新版素材仅在当前工作区生效，需另行导入。
+1.0.0 内置五语种新版 Logo，可在「设置 → Logo 与语种」中切回原版。新版支持四套渐变、自定义三色和局部配色推荐。发布页另附五语种 PNG 压缩包。
+
+构建时运行 `bash scripts/prepare-logo-set.sh` 校验并解压发布用的 Logo 包，或将五张 PNG 放入 `src/core/brand/bundled/`。签名构建会自动执行这一步。运行时不联网获取素材。未准备新版素材的源码工作区使用原版。
 
 适用于 Windows x64 与 macOS Apple Silicon。Windows 的 NVIDIA H.264 硬件编码使用 NVENC 11.1，目标最低 NVIDIA 驱动为 471.41。硬件探测失败时可查看 FFmpeg 的首条错误。安装包及更新说明见 [GitHub Releases](https://github.com/ldymax34-ship-it/image-logo-gif/releases)。
 

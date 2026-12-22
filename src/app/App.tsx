@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { BrandAsset } from '../core';
 import type { WorkbenchModule } from '../components/ModuleNav';
 import { WorkbenchHeader } from '../components';
 import { CustomWorkbench } from '../modules/custom-workbench/CustomWorkbench';
@@ -249,9 +250,9 @@ function AppContent() {
   );
 }
 
-export function App() {
+export function App({ initialAssets }: { initialAssets?: BrandAsset[] }) {
   return (
-    <AppRuntimeProvider>
+    <AppRuntimeProvider initialAssets={initialAssets}>
       <UpdateProvider>
         <ClickSpark>
           <AppContent />

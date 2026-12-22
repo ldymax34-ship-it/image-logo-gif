@@ -1,4 +1,4 @@
-import { createRasterBrandAsset, getBrandLanguageLabel, type BrandAsset } from './brandAsset';
+import { DEFAULT_BRAND_ASSETS, createRasterBrandAsset, getBrandLanguageLabel, type BrandAsset } from './brandAsset';
 import { logoPng } from './logoMapping';
 
 const languages = { zh: 'zh-CN', tw: 'zh-TW', jr: 'ja-JP', kr: 'ko-KR', en: 'en-US' } as const;
@@ -19,16 +19,24 @@ export function groupLogoFiles(files: File[]) {
   return groups;
 }
 
-async function readLogo(file: File) {
-  const header = new DataView(await file.slice(0, 24).arrayBuffer());
+function validateLogoHeader(file: File, header: DataView) {
   if (header.byteLength < 24 || header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a ||
       header.getUint32(12) !== 0x49484452 || header.getUint32(16) !== 1000 || header.getUint32(20) !== 1000) {
     throw new Error(`${file.name} 应为缩小版 1000 × 1000 PNG`);
   }
+}
+
+async function readLogo(source: File | string) {
   const image = new Image();
-  image.src = URL.createObjectURL(file);
+  if (typeof source === 'string') {
+    image.src = source;
+  } else {
+    validateLogoHeader(source, new DataView(await source.slice(0, 24).arrayBuffer()));
+    image.src = URL.createObjectURL(source);
+  }
   try {
     await image.decode();
+    if (image.naturalWidth !== 1000 || image.naturalHeight !== 1000) throw new Error('Logo 尺寸应为 1000 × 1000');
     const canvas = document.createElement('canvas');
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
@@ -43,20 +51,36 @@ async function readLogo(file: File) {
       top = Math.min(top, y);
       bottom = y + 1;
     }
-    if (bottom <= top) throw new Error(`${file.name} 没有可见图形`);
+    if (bottom <= top) throw new Error(`${typeof source === 'string' ? '内置 Logo' : source.name} 没有可见图形`);
     return context.getImageData(0, top, width, bottom - top);
   } finally {
-    URL.revokeObjectURL(image.src);
+    if (typeof source !== 'string') URL.revokeObjectURL(image.src);
   }
 }
 
 export async function importLogoSet(files: File[]) {
+  return loadLogos(groupLogoFiles(files));
+}
+
+export async function loadBundledBrandAssets() {
+  const urls = import.meta.glob<string>('./bundled/*.png', { eager: true, query: '?url', import: 'default' });
+  if (!Object.keys(urls).length) return DEFAULT_BRAND_ASSETS;
+  const sources = Object.entries(languages).map(([code, language]) => {
+    const url = urls[`./bundled/${code}.png`];
+    if (!url) throw new Error(`缺少内置 Logo ${code}.png`);
+    return [language, url] as const;
+  });
+  const games = await loadLogos(sources);
+  return [...DEFAULT_BRAND_ASSETS.filter(asset => asset.language === 'custom'), ...games];
+}
+
+async function loadLogos(sources: Iterable<readonly [typeof languages[keyof typeof languages], File | string]>) {
   const assets: BrandAsset[] = [];
-  for (const [language, file] of groupLogoFiles(files)) {
+  for (const [language, file] of sources) {
     const logoPixels = await readLogo(file);
     assets.push({
       ...createRasterBrandAsset({
-        id: crypto.randomUUID(), type: 'logo', language,
+        id: typeof file === 'string' ? `bundled-${language}` : crypto.randomUUID(), type: 'logo', language,
         name: `新版游戏 Logo · ${getBrandLanguageLabel(language)}`, sourceUrl: logoPng(logoPixels),
         width: logoPixels.width, height: logoPixels.height
       }),

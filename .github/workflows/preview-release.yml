@@ -10,7 +10,7 @@ permissions:
 
 env:
   PREVIEW_RELEASE_REPOSITORY: ldymax34-ship-it/ldymax34-ship-it-brand-material-workbench-releases
-  PREVIEW_RELEASE_NOTES: 支持导入五语种新版 Logo，原版可随时切回。新增四套渐变和自定义配色，拖动 Logo 就能看到适合当前位置的配色建议。请在「设置 → Logo 与语种」中导入亮色版素材。更新前请保存工作。
+  PREVIEW_RELEASE_NOTES: 已内置五语种新版 Logo，打开即可使用，可在「设置 → Logo 与语种」切回原版。新增四套渐变和自定义配色，拖动 Logo 可查看当前位置的配色建议。更新前请保存工作。
 
 jobs:
   prepare:
@@ -73,6 +73,9 @@ jobs:
           test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo 'TAURI_SIGNING_PRIVATE_KEY is required'; exit 1; }
           test -n "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" || { echo 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD is required'; exit 1; }
       - run: npm ci
+      - name: Bundle verified five-language Logo set
+        shell: bash
+        run: bash scripts/prepare-logo-set.sh
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}

@@ -54,7 +54,7 @@ export function BrandResourceManager({
   return <section className="brand-resource-manager" aria-label="Logo 资源">
     <div className="brand-resource-manager-heading"><div><h3>Logo 资源</h3><small>替换后仅保存在当前工作区</small></div><button type="button" disabled={reading} onClick={() => { setError(''); onRestore(); }}>恢复内置资源</button></div>
     <div className="brand-resource-manager-heading">
-      <div><strong>新版游戏 Logo</strong><small>在「深色底使用版本」中选中全部 5 张 PNG</small></div>
+      <div><strong>新版游戏 Logo</strong><small>可另选 5 张亮色 PNG 替换当前资源</small></div>
       <button type="button" disabled={reading} onClick={() => input.current?.click()}>{reading ? '正在读取…' : '导入亮色版'}</button>
       <input type="file" hidden multiple accept=".png,image/png" ref={input} aria-label="新版五语种 PNG" onChange={event => {
         void loadSet(Array.from(event.target.files ?? []));

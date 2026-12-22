@@ -4,7 +4,7 @@ import { basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export function previewReleaseNotes(version) {
-  if (version === '1.0.0') return '支持导入五语种新版 Logo，原版可随时切回。新增四套渐变和自定义配色，拖动 Logo 就能看到适合当前位置的配色建议。请在「设置 → Logo 与语种」中导入亮色版素材。更新前请保存工作。';
+  if (version === '1.0.0') return '已内置五语种新版 Logo，打开即可使用，可在「设置 → Logo 与语种」切回原版。新增四套渐变和自定义配色，拖动 Logo 可查看当前位置的配色建议。更新前请保存工作。';
   if (version === '0.9.7') return "改善 RTX 3060 等显卡的视频导出兼容性，显卡加速不可用时提示原因更清楚。新版支持一键重启更新。本次需要下载完整安装包，更新前请保存工作。";
   return `${version}：新增单图压缩与细节缩放，重排视频转 GIF 工作区，修复 GIF 计算参数、取消与保存状态。`;
 }

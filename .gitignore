@@ -9,3 +9,6 @@ npm-debug.log*
 *.tsbuildinfo
 .audit/
 release/
+
+# Populated from the published Logo ZIP for offline builds.
+/src/core/brand/bundled/

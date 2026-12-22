@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Build-time only. The updater and the separate ZIP must contain the same approved PNGs.
+archive="$(mktemp)"
+trap 'rm -f "$archive"' EXIT
+curl -fsSL --retry 3 --max-time 90 -o "$archive" \
+  https://github.com/ldymax34-ship-it/ldymax34-ship-it-brand-material-workbench-releases/releases/download/preview-mac-candidate/BrandMaterialWorkbench_1.0.0_Logos.zip
+node -e "const bytes = require('node:fs').readFileSync(process.argv[1])
+  if (require('node:crypto').createHash('sha256').update(bytes).digest('hex') !== 'cf45a3814f0f9426f39a4ef9e8f6782970df4733f604c52c114b74b5e8c3d1db') throw Error('Logo ZIP checksum mismatch')" "$archive"
+unzip -oq "$archive" zh.png tw.png jr.png kr.png en.png -d src/core/brand/bundled
