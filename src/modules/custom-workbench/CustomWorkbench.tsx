@@ -1,7 +1,8 @@
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
+import { LogoMappingControls } from '../../components/brand/LogoMappingControls';
 import { BrandEffectControls } from '../../components/brand/BrandEffectControls';
 import { Select, trackPointerHighlight } from '../../components/ui';
-import { buildBoardRenderPlan, buildBrandRenderPlan, canvasToBlob, computeCprPlacementRect, computeFitScale, createInitialCropState, createMaterialAsset, deriveBrandColorMode, drawBrandLayersToCanvas, exportBoardImageWithinLimit, exportJpegWithinLimit, panCropState, renderBoardToCanvas, snapLogoGroupPosition, zoomCropState, type BrandAsset, type BrandEffectState, type BrandLanguage, type BrandLayerState, type BoardPreviewState, type LogoGroupState, type MaterialAsset, type MaterialFormat, type MaterialSpec, getBrandLanguageLabel } from '../../core';
+import { buildBoardRenderPlan, buildBrandRenderPlan, getCenteredLogoPosition, getLogoManualOffset, canvasToBlob, computeCprPlacementRect, computeFitScale, createInitialCropState, createMaterialAsset, deriveBrandColorMode, drawBrandLayersToCanvas, exportBoardImageWithinLimit, exportJpegWithinLimit, panCropState, renderBoardToCanvas, snapLogoGroupPosition, zoomCropState, type BrandAsset, type BrandEffectState, type BrandLanguage, type BrandLayerState, type BoardPreviewState, type LogoGroupState, type MaterialAsset, type MaterialFormat, type MaterialSpec, getBrandLanguageLabel } from '../../core';
 import { releaseMaterialAsset } from '../../core/image/imageMeta';
 import { chooseOutputTarget, saveBlobToOutputTarget } from '../../platform/fileSystem';
 import { BoardCanvas } from '../../components/canvas';
@@ -30,7 +31,8 @@ export function getCenteredCustomLogoOffset(
     { gameLogo }
   );
   const rect = plan.logoGroupRect ?? plan.logoItems.find((item) => item.kind === 'logo')?.rect;
-  return rect ? { x: (canvas.width - rect.width) / 2, y: (canvas.height - rect.height) / 2 } : undefined;
+  if (!rect) return;
+  return getLogoManualOffset(gameLogo, getCenteredLogoPosition(canvas, rect, gameLogo), rect.width);
 }
 
 export function resolveCustomLogoInitialOffset(
@@ -81,17 +83,19 @@ export function CustomExportControls({
 }
 
 export function CustomObjectEffectDisclosure({
+  hideColorControls,
   title,
   effect,
   onChange
 }: {
+  hideColorControls?: boolean;
   title: string;
   effect: BrandEffectState;
   onChange: (effect: BrandEffectState) => void;
 }) {
   return <details className="effect-details custom-effect-details">
-    <summary>{title} 高级样式 <span className="effect-summary">{effectSummary(effect)}</span></summary>
-    <BrandEffectControls title={title} effect={effect} onChange={onChange} embedded />
+    <summary>{title} 高级样式 <span className="effect-summary">{effectSummary(hideColorControls ? { ...effect, colorEnabled: false } : effect)}</span></summary>
+    <BrandEffectControls hideColorControls={hideColorControls} title={title} effect={effect} onChange={onChange} embedded />
   </details>;
 }
 
@@ -408,9 +412,10 @@ export function CustomWorkbench({ brandLayer, logoAsset, cprAsset, companyLogo, 
 
     if (game) {
       const next = constrainCustomCanvasObjectTransform({ x: game.rect.x, y: game.rect.y, scale: game.currentScale }, game.rect, game.currentScale, canvas, game.minScale);
-      if (differs(gameScale, next.scale) || differs(gameOffset.x, next.x) || differs(gameOffset.y, next.y)) {
+      const anchor = getLogoManualOffset(selectedGameLogo, next, game.rect.width);
+      if (differs(gameScale, next.scale) || differs(gameOffset.x, anchor.x) || differs(gameOffset.y, anchor.y)) {
         setGameScale(next.scale);
-        setGameOffset({ x: next.x, y: next.y });
+        setGameOffset(anchor);
       }
     }
     if (company) {
@@ -429,7 +434,7 @@ export function CustomWorkbench({ brandLayer, logoAsset, cprAsset, companyLogo, 
         setCprOffset(patch.cprOffset);
       }
     }
-  }, [canvas.height, canvas.width, companyOffset.x, companyOffset.y, companyScale, cprOffset.x, cprOffset.y, cprScale, gameOffset.x, gameOffset.y, gameScale, hasImage, interactionItems]);
+  }, [canvas.height, canvas.width, companyOffset.x, companyOffset.y, companyScale, cprOffset.x, cprOffset.y, cprScale, gameOffset.x, gameOffset.y, gameScale, hasImage, interactionItems, selectedGameLogo]);
 
   function constrainInteractionTransform(item: CustomFabricOverlayItem, requested: CustomObjectTransform): CustomObjectTransform {
     return constrainCustomTransform(requested, item.rect, item.currentScale, canvas, item.minScale, item.maxScale);
@@ -443,7 +448,7 @@ export function CustomWorkbench({ brandLayer, logoAsset, cprAsset, companyLogo, 
     const defaultRect = computeCprPlacementRect(canvas, { placement: 'bottom-right', offsetX: 0, offsetY: 0 }, transform.scale, 'canvas');
     const patch = toCustomFabricTransformPatch(id, transform, defaultRect);
     if (patch.gameOffset && patch.gameScale !== undefined) {
-      setGameOffset(patch.gameOffset);
+      setGameOffset(getLogoManualOffset(selectedGameLogo, patch.gameOffset, item.rect.width * patch.gameScale / item.currentScale));
       setGameScale(patch.gameScale);
     }
     if (patch.companyOffset && patch.companyScale !== undefined) {
@@ -473,7 +478,8 @@ export function CustomWorkbench({ brandLayer, logoAsset, cprAsset, companyLogo, 
       { width: item.rect.width * multiplier, height: item.rect.height * multiplier },
       transform,
       12 / previewScale,
-      'canvas'
+      'canvas',
+      id === 'game' ? selectedGameLogo : undefined
     );
     return { ...transform, x: snapped.x, y: snapped.y };
   }
@@ -481,8 +487,11 @@ export function CustomWorkbench({ brandLayer, logoAsset, cprAsset, companyLogo, 
   function resetSelectedObject() {
     if (selectedObjectId === 'game') {
       const centered = getCenteredCustomLogoOffset(canvas, { ...gameGroup, scale: 1 }, selectedGameLogo);
-      if (centered) editSelectedTransform({ ...centered, scale: 1 });
-      else editSelectedTransform({ x: selectedInteractionItem?.rect.x ?? 0, y: selectedInteractionItem?.rect.y ?? 0, scale: 1 });
+      if (centered) {
+        gamePositionTouchedRef.current = true;
+        setGameOffset(centered);
+        setGameScale(1);
+      } else editSelectedTransform({ x: selectedInteractionItem?.rect.x ?? 0, y: selectedInteractionItem?.rect.y ?? 0, scale: 1 });
     } else if (selectedObjectId === 'company') {
       editSelectedTransform({ x: 1036, y: 216, scale: 1 });
     } else if (selectedObjectId === 'cpr') {
@@ -550,12 +559,14 @@ export function CustomWorkbench({ brandLayer, logoAsset, cprAsset, companyLogo, 
             {selectedObjectId === 'game' ? <>
               <label className="toggle"><input type="checkbox" checked={gameEnabled} onChange={(event) => setGameEnabled(event.target.checked)} />显示游戏 Logo</label>
               <label className="control-row"><span>语种</span><Select value={gameLanguage} options={gameLogos.map((item) => ({ value: item.language, label: getBrandLanguageLabel(item.language) }))} onChange={(value) => setGameLanguage(value as BrandLanguage)} aria-label="自定义 Logo 语种" /></label>
+              {selectedGameLogo?.logoPixels && <LogoMappingControls plan={gameEnabled ? interactionGamePlan : undefined}
+                look={gameEffect.logoLook} onChange={logoLook => setGameEffect({ ...gameEffect, logoLook })} />}
               {numberControl('缩放', selectedInteractionItem?.currentScale ?? resolvedGameScale, selectedScaleLimits?.minScale ?? .01, selectedScaleLimits?.maxScale ?? resolvedGameScale, .01, (scale) => editSelectedTransform({ scale }))}
               {numberControl('X', selectedInteractionItem?.rect.x ?? 0, 0, selectedTransformBounds?.maxX ?? 0, 1, (x) => editSelectedTransform({ x }))}
               {numberControl('Y', selectedInteractionItem?.rect.y ?? 0, 0, selectedTransformBounds?.maxY ?? 0, 1, (y) => editSelectedTransform({ y }))}
               <small className="inline-note">{fmtScale(selectedInteractionItem?.currentScale ?? resolvedGameScale)} · ({fmtCoord(selectedInteractionItem?.rect.x ?? 0)}, {fmtCoord(selectedInteractionItem?.rect.y ?? 0)})</small>
               <button type="button" onClick={resetSelectedObject}>复位</button>
-              <CustomObjectEffectDisclosure title="游戏 Logo" effect={gameEffect} onChange={setGameEffect} />
+              <CustomObjectEffectDisclosure title="游戏 Logo" hideColorControls={Boolean(selectedGameLogo?.logoPixels)} effect={gameEffect} onChange={setGameEffect} />
             </> : null}
             {selectedObjectId === 'company' ? <>
               <label className="toggle"><input type="checkbox" checked={companyEnabled} onChange={(event) => setCompanyEnabled(event.target.checked)} />显示公司 Logo</label>
@@ -622,7 +633,7 @@ export function CustomWorkbench({ brandLayer, logoAsset, cprAsset, companyLogo, 
           canvas={canvas}
           previewScale={previewScale}
           items={interactionItems}
-          selectedId={selectedObjectId}
+          selectedId={cropEditing ? undefined : selectedObjectId}
           onSelectedIdChange={setSelectedObjectId}
           onTransformChange={applyFabricTransform}
           onSnapTransform={snapFabricTransform}

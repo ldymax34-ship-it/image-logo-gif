@@ -87,6 +87,25 @@ describe('Fabric component lifecycle', () => {
     />);
   });
 
+  it('keeps the Logo controls when hiding a selected Logo', async () => {
+    const onSelect = vi.fn();
+    const root = createRoot(document.createElement('div'));
+    const overlay = (visible: boolean) => <CustomFabricOverlay
+      canvas={{ width: 100, height: 100 }} previewScale={1} selectedId="game"
+      items={[{ id: 'game', visible, rect: { x: 5, y: 5, width: 60, height: 32 }, currentScale: 1, minScale: .1, maxScale: 3 }]}
+      onSelectedIdChange={onSelect} onTransformChange={() => {}}
+    />;
+    try {
+      await act(async () => { root.render(overlay(true)); });
+      await vi.waitFor(() => expect(onSelect).toHaveBeenCalledWith('game'));
+      onSelect.mockClear();
+      await act(async () => { root.render(overlay(false)); });
+      expect(onSelect).not.toHaveBeenCalled();
+    } finally {
+      act(() => root.unmount());
+    }
+  });
+
   it('returns from watermark without creating a Fabric host', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);

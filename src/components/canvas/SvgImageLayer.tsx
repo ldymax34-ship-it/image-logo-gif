@@ -11,7 +11,7 @@ export function SvgImageLayer({
   className: string;
   effect: BrandEffectState;
 }) {
-  const media = useMemo(() => getBrandAssetUrl(asset), [asset]);
+  const media = useMemo(() => getBrandAssetUrl(asset, effect.logoLook), [asset, effect.logoLook]);
 
   useEffect(() => {
     return () => {

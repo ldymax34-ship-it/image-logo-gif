@@ -63,6 +63,8 @@ export function BrandSettingsDialog({
   onSelectResource,
   onReplaceResource,
   onRestoreResources,
+  onImportSet,
+  onSwitchVersion,
   onDirtyChange,
   onClose,
   onChange,
@@ -76,6 +78,8 @@ export function BrandSettingsDialog({
   onSelectResource: (asset: import('../../core').BrandAsset) => void;
   onReplaceResource: (asset: import('../../core').BrandAsset | undefined, language: BrandLanguage) => void;
   onRestoreResources: () => void;
+  onSwitchVersion?: () => void;
+  onImportSet: (assets: import('../../core').BrandAsset[]) => void;
   onDirtyChange?: (dirty: boolean) => void;
   onClose: () => void;
   onChange: (next: BrandSettingsV1) => void;
@@ -268,7 +272,7 @@ export function BrandSettingsDialog({
                 </div>
               </div>
               <div className="settings-group">
-                <BrandResourceManager assets={assets} selectedLogoId={selectedLogoId} selectedCompanyLogoId={selectedCompanyLogoId} onSelect={onSelectResource} onReplace={onReplaceResource} onRestore={onRestoreResources} />
+                <BrandResourceManager assets={assets} selectedLogoId={selectedLogoId} selectedCompanyLogoId={selectedCompanyLogoId} onSelect={onSelectResource} onReplace={onReplaceResource} onImportSet={onImportSet} onSwitchVersion={onSwitchVersion} onRestore={onRestoreResources} />
               </div>
             </>
           )}

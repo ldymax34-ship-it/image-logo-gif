@@ -1,6 +1,6 @@
 import type { CanvasSize, LayoutRect } from '../layout/layoutProfile';
-import { createBrandGrid } from './brandGrid';
-import { getLogoPlacementBounds } from './brandLayout'
+import type { BrandAsset } from './brandAsset';
+import { getCenteredLogoPosition, getLogoPlacementBounds } from './brandLayout';
 import type { LogoConstraintMode } from './brandTypes';
 
 export type SnapResult = {
@@ -25,21 +25,22 @@ export function snapLogoGroupPosition(
   rect: Pick<LayoutRect, 'width' | 'height'>,
   position: { x: number; y: number },
   threshold: number,
-  constraintMode: LogoConstraintMode = 'safe-area'
+  constraintMode: LogoConstraintMode = 'safe-area',
+  game?: BrandAsset
 ): SnapResult {
   const bounds = getLogoPlacementBounds(canvas, rect, constraintMode);
   const clampedX = Math.min(bounds.maxX, Math.max(bounds.minX, position.x));
   const clampedY = Math.min(bounds.maxY, Math.max(bounds.minY, position.y));
-  const grid = createBrandGrid(canvas);
+  const center = getCenteredLogoPosition(canvas, rect, game);
   const isCanvas = constraintMode === 'canvas';
   const xTargets = [
     { value: bounds.minX, name: isCanvas ? 'left' : 'left' },
-    { value: (canvas.width - rect.width) / 2, name: 'center' },
+    { value: Math.min(bounds.maxX, Math.max(bounds.minX, center.x)), name: 'center' },
     { value: bounds.maxX, name: isCanvas ? 'right' : 'right' }
   ];
   const yTargets = [
     { value: bounds.minY, name: 'top' },
-    { value: (canvas.height - rect.height) / 2, name: 'center' },
+    { value: Math.min(bounds.maxY, Math.max(bounds.minY, center.y)), name: 'center' },
     { value: bounds.maxY, name: isCanvas ? 'bottom' : 'bottom-safe' }
   ];
   const xTarget = nearest(clampedX, xTargets, threshold);

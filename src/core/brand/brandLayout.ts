@@ -13,6 +13,28 @@ export function getLogoLanguageScale(canvas: CanvasSize, group: LogoGroupState, 
   return classifyAspect(canvas) === 'portrait' ? 1.15 : 1.1;
 }
 
+// Lettering bounds in the imported artwork after trimming the 232 transparent rows. All units are fractions of artwork width.
+function getGameWordmark(game?: BrandAsset) {
+  if (!game?.logoPixels) return;
+  if (game.language === 'en-US') return { x: .221, y: .280, width: .558, height: .183 };
+  if (game.language === 'ko-KR') return { x: .304, y: .239, width: .402, height: .265 };
+  return { x: .289, y: .229, width: .422, height: .275 };
+}
+
+// Fabric moves the whole artwork. Save the lettering origin so replacing the artwork keeps the type in place.
+export function getLogoManualOffset(game: BrandAsset | undefined, origin: { x: number; y: number }, width: number) {
+  const mark = getGameWordmark(game);
+  return { x: origin.x + (mark?.x ?? 0) * width, y: origin.y + (mark?.y ?? 0) * width };
+}
+
+export function getCenteredLogoPosition(canvas: CanvasSize, size: CanvasSize, game?: BrandAsset) {
+  const mark = getGameWordmark(game);
+  return {
+    x: canvas.width / 2 - (mark ? (mark.x + mark.width / 2) * size.width : size.width / 2),
+    y: canvas.height / 2 - (mark ? (mark.y + mark.height / 2) * size.width : size.height / 2)
+  };
+}
+
 function getCompanyHeightMultiplier(group: LogoGroupState): number {
   const preset = group.companyLogoScale === 'small' ? 0.7 : group.companyLogoScale === 'large' ? 0.86 : 0.78;
   return preset * (group.companyLogoScaleFactor ?? 1);
@@ -42,6 +64,7 @@ function getGroupWidth(canvas: CanvasSize, gridUnit: number, group: LogoGroupSta
 
 function groupDimensions(canvas: CanvasSize, gridUnit: number, group: LogoGroupState, company?: BrandAsset, game?: BrandAsset, allowOverflow = false) {
   const width = getGroupWidth(canvas, gridUnit, group, game, allowOverflow);
+  const mark = group.mode === 'company-only' ? undefined : getGameWordmark(game);
   if (group.mode !== 'company-and-game' || !company || !game) {
     const aspect = (group.mode === 'company-only' ? company?.aspectRatio : game?.aspectRatio) ?? 3;
     // Keep the standalone company mark aligned with the same visual hierarchy
@@ -50,15 +73,19 @@ function groupDimensions(canvas: CanvasSize, gridUnit: number, group: LogoGroupS
     const visualScale = group.mode === 'company-only'
       ? getCompanyHeightMultiplier(group)
       : group.gameLogoScale ?? 1;
-    const contentWidth = width * visualScale;
+    const contentWidth = width * visualScale / (mark?.width ?? 1);
     return { width: contentWidth, height: contentWidth / aspect };
   }
   const gap = gridUnit * group.gapUnits;
   const companyHeightMultiplier = getCompanyHeightMultiplier(group);
-  const gameAspect = game.aspectRatio ?? 1.5;
+  const gameAspect = mark ? mark.width / mark.height : game.aspectRatio ?? 1.5;
   const companyAspect = company.aspectRatio ?? 4;
-  const gameHeight = Math.max(1, (width - gap) / (gameAspect * (group.gameLogoScale ?? 1) + companyAspect * companyHeightMultiplier));
-  return { width, height: gameHeight, gameHeight, companyHeight: gameHeight * companyHeightMultiplier, gap };
+  const wordHeight = Math.max(1, (width - gap) / (gameAspect * (group.gameLogoScale ?? 1) + companyAspect * companyHeightMultiplier));
+  const wordWidth = wordHeight * gameAspect * (group.gameLogoScale ?? 1);
+  const gameWidth = wordWidth / (mark?.width ?? 1);
+  const height = mark ? gameWidth / (game.aspectRatio ?? 1.5) : wordHeight;
+  const companyCenterY = mark ? gameWidth * (mark.y + mark.height / 2) : height / 2;
+  return { width: width + (gameWidth - wordWidth), height, gameWidth, companyHeight: wordHeight * companyHeightMultiplier, companyCenterY, gap };
 }
 
 export type LogoScaleLimits = { minScale: number; maxScale: number };
@@ -109,14 +136,15 @@ export function normalizeLogoGroupScale(
   return scale === group.scale ? group : { ...group, scale };
 }
 
-/** Custom composition may grow until its actual group geometry meets the canvas edge. */
-function constrainCustomCanvasLogoGroup(
+/** Fit the full decoration even when a language or asset is changed at export time. */
+function constrainLogoGroup(
   canvas: CanvasSize,
   group: LogoGroupState,
   company?: BrandAsset,
   game?: BrandAsset
 ): LogoGroupState {
-  if (group.placement !== 'custom' || group.constraintMode !== 'canvas') return group;
+  const decorated = game?.logoPixels && group.mode !== 'company-only';
+  if (!decorated && (group.placement !== 'custom' || group.constraintMode !== 'canvas')) return group;
   const maxScale = getLogoScaleLimits(canvas, group, { companyLogo: company, gameLogo: game }).maxScale;
   return (group.scale ?? 1) > maxScale ? { ...group, scale: maxScale } : group;
 }
@@ -225,28 +253,37 @@ function buildCprItem(canvas: CanvasSize, cpr: CprState): NonNullable<BrandRende
 export function buildBrandRenderPlan(canvas: CanvasSize, group: LogoGroupState, options: BuildBrandRenderOptions = {}): BrandRenderPlan {
   group = normalizeLogoGroup(group);
   const grid = createBrandGrid(canvas);
-  group = constrainCustomCanvasLogoGroup(canvas, group, options.companyLogo, options.gameLogo);
-  const logoEffect = resolveColorEffect(group.colorMode, options.effect ?? DEFAULT_BRAND_EFFECT); const color = logoEffect.colorEnabled ? logoEffect.color : '#ffffff';
+  group = constrainLogoGroup(canvas, group, options.companyLogo, options.gameLogo);
+  const logoEffect = resolveColorEffect(group.colorMode, options.effect ?? DEFAULT_BRAND_EFFECT);
+  const color = logoEffect.colorEnabled ? logoEffect.color : '#ffffff';
+  const gameEffect = options.gameLogo?.logoPixels ? resolveColorEffect('original', logoEffect) : logoEffect;
   const hasCompany = group.mode !== 'game-only' && options.companyLogo; const hasGame = group.mode !== 'company-only' && options.gameLogo;
   const cprState = options.cpr ?? (options.cprEnabled ? { enabled: true, scale: 1, transform: { placement: 'bottom-right' as const, offsetX: 0, offsetY: 0 }, colorMode: 'white' as const, effect: { ...DEFAULT_BRAND_EFFECT, strokeEnabled: false, glowEnabled: false, shadowEnabled: false } } : undefined);
   const cpr = cprState?.enabled ? buildCprItem(canvas, cprState) : undefined;
   if (!hasCompany && !hasGame) return { grid, logoItems: [], cpr, safeArea: getGridSafeArea(grid), guideLines: getBrandGuideLines(grid) };
   const dimensions = groupDimensions(canvas, grid.unit, group, options.companyLogo, options.gameLogo);
-  const rect = placeGroup(canvas, dimensions.width, dimensions.height, group.placement, group.manualOffset, group.constraintMode);
+  const mark = group.mode === 'game-only' ? getGameWordmark(options.gameLogo) : undefined;
+  let { placement, manualOffset } = group;
+  if (mark && placement === 'center') {
+    placement = 'custom';
+    manualOffset = getCenteredLogoPosition(canvas, dimensions, options.gameLogo);
+  } else if (mark && placement === 'custom' && manualOffset) {
+    manualOffset = { x: manualOffset.x - mark.x * dimensions.width, y: manualOffset.y - mark.y * dimensions.width };
+  }
+  const rect = placeGroup(canvas, dimensions.width, dimensions.height, placement, manualOffset, group.constraintMode);
   const items = [] as BrandRenderPlan['logoItems'];
   if (hasCompany && hasGame) {
     const gap = dimensions.gap ?? grid.unit * group.gapUnits;
     const companyHeight = dimensions.companyHeight ?? rect.height * getCompanyHeightMultiplier(group);
-    const gameHeight = dimensions.gameHeight ?? rect.height;
     const companyWidth = companyHeight * (options.companyLogo!.aspectRatio ?? 4);
-    const gameWidth = gameHeight * (options.gameLogo!.aspectRatio ?? 1.5) * (group.gameLogoScale ?? 1);
+    const gameWidth = dimensions.gameWidth!;
     const actualWidth = companyWidth + gap + gameWidth;
     const offsetX = rect.x + Math.max(0, (rect.width - actualWidth) / 2);
-    items.push({ id: `logo:${options.companyLogo!.id}`, kind: 'logo', rect: { x: offsetX, y: rect.y + (rect.height - companyHeight) / 2, width: companyWidth, height: companyHeight }, color, effect: logoEffect });
-    items.push({ id: `logo:${options.gameLogo!.id}`, kind: 'logo', rect: { x: offsetX + companyWidth + gap, y: rect.y + (rect.height - gameHeight) / 2, width: gameWidth, height: gameHeight }, color, effect: logoEffect });
+    items.push({ id: `logo:${options.companyLogo!.id}`, kind: 'logo', rect: { x: offsetX, y: rect.y + dimensions.companyCenterY! - companyHeight / 2, width: companyWidth, height: companyHeight }, color, effect: logoEffect });
+    items.push({ id: `logo:${options.gameLogo!.id}`, kind: 'logo', rect: { x: offsetX + companyWidth + gap, y: rect.y, width: gameWidth, height: rect.height }, color, effect: gameEffect });
   } else {
     const asset = hasCompany ? options.companyLogo! : options.gameLogo!;
-    items.push({ id: `logo:${asset.id}`, kind: 'logo', rect, color, effect: logoEffect });
+    items.push({ id: `logo:${asset.id}`, kind: 'logo', rect, color, effect: hasCompany ? logoEffect : gameEffect });
   }
   return { grid, logoGroupRect: rect, logoItems: items, cpr, safeArea: getGridSafeArea(grid), guideLines: getBrandGuideLines(grid) };
 }

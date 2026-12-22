@@ -223,7 +223,10 @@ export function CustomFabricOverlay({
       });
       instance.on('selection:created', updateSelection);
       instance.on('selection:updated', updateSelection);
-      instance.on('selection:cleared', () => callbacksRef.current.onSelectedIdChange(undefined));
+      instance.on('selection:cleared', ({ e }) => {
+        // Hiding a Logo clears Fabric's handles, but its controls must stay available.
+        if (e) callbacksRef.current.onSelectedIdChange(undefined);
+      });
 
       reconcileObjects({
         instance,

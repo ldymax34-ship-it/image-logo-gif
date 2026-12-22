@@ -269,7 +269,7 @@ function drawEffectImage(
 }
 
 async function drawBrandLayer(context: CanvasRenderingContext2D, layer: BoardRenderLayer): Promise<void> {
-  const assetSource = getBrandAssetUrl(layer.asset);
+  const assetSource = getBrandAssetUrl(layer.asset, layer.effect.logoLook);
   try {
     const image = await loadImageElement(assetSource.url);
     const width = Math.max(1, Math.round(layer.rect.width));

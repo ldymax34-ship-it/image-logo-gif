@@ -60,6 +60,7 @@ export type LogoGroupState = {
   lastExplicitPlacement?: Exclude<BrandPlacement, 'custom'>;
   /** Set only when a live gesture first converts an explicit placement to custom. */
   customSizingPlacement?: Exclude<BrandPlacement, 'custom'>;
+  /** Top-left of the lettering for standalone imported PNG logos, otherwise the group origin. */
   manualOffset?: { x: number; y: number };
   /** 0.1.31: whether the logo group is constrained to the brand safe-area or may reach the canvas edge. */
   constraintMode?: LogoConstraintMode;

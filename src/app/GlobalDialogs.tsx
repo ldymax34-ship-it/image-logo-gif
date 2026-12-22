@@ -44,7 +44,13 @@ export function GlobalDialogs() {
     notifyCompanyLogoReplacement
   } = useAppRuntime();
   const { checkForUpdate } = useUpdate();
-  const logoAssets = brandAssets.filter((asset) => asset.type === 'logo');
+  const [newGames, setNewGames] = useState(() => brandAssets.filter(asset => asset.logoPixels));
+  const usingNewGames = brandAssets.some(asset => asset.logoPixels);
+
+  function switchGames(games: BrandAsset[]) {
+    setBrandAssets(previous => [...previous.filter(asset => asset.type !== 'logo' || asset.language === 'custom'), ...games]);
+    notifyBrandResourceMessage(games.some(asset => asset.logoPixels) ? '已加载新版五语种亮色 Logo' : '已切换至原版游戏 Logo');
+  }
 
   useEffect(() => {
     setBrandLayer((previous) => {
@@ -98,6 +104,13 @@ export function GlobalDialogs() {
         setUploadLanguage(language);
         inputRef.current?.click();
       }}
+      onImportSet={(games) => {
+        setNewGames(games);
+        switchGames(games);
+      }}
+      onSwitchVersion={newGames.length ? () => switchGames(usingNewGames
+        ? DEFAULT_BRAND_ASSETS.filter(asset => asset.type === 'logo' && asset.language !== 'custom')
+        : newGames) : undefined}
       onRestoreResources={() => {
         setBrandAssets(DEFAULT_BRAND_ASSETS);
         notifyBrandResourceMessage('已恢复内置 Logo 资源');

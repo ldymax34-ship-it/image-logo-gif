@@ -1,5 +1,5 @@
 import { LOGO_SCALE_MAX, LOGO_SCALE_MIN, type BrandColorMode, type BrandLanguage, type BrandPlacement, type BrandSize, type CompanyLogoScale, type LogoConstraintMode, type LogoGroupMode, type LogoGroupState } from '../../core';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type ReactNode, type CSSProperties } from 'react';
 import { Select } from '../ui';
 
 const GROUP_MODE_OPTIONS: Array<{ value: LogoGroupMode; label: string }> = [
@@ -110,12 +110,14 @@ export function LogoGroupControls({
   onChange,
   effectColor,
   onEffectColorChange,
+  gameColorControls,
   scaleMax
 }: {
   group: LogoGroupState;
   language: BrandLanguage;
   onLanguageChange: (language: BrandLanguage) => void;
   onChange: (next: LogoGroupState) => void;
+  gameColorControls?: ReactNode;
   effectColor?: string;
   onEffectColorChange?: (color: string) => void;
   scaleMax?: number;
@@ -164,21 +166,24 @@ export function LogoGroupControls({
         <label className="control-label small">语种</label>
         <Select value={language} options={[{ value: 'zh-CN', label: '简中' }, { value: 'zh-TW', label: '繁中' }, { value: 'ja-JP', label: '日文' }, { value: 'ko-KR', label: '韩文' }, { value: 'en-US', label: '英文' }]} onChange={(value) => onLanguageChange(value as BrandLanguage)} aria-label="Logo 语种" />
       </div>
+      {group.mode !== 'company-only' && gameColorControls}
+      {(!gameColorControls || group.mode !== 'game-only') && <>
       <div className="toolbar-line compact">
-        <label className="control-label small">配色</label>
+        <label className="control-label small">{gameColorControls ? '公司配色' : '配色'}</label>
         <Select
           value={group.colorMode}
           options={COLOR_MODE_OPTIONS}
           onChange={(value) => patch({ colorMode: value as BrandColorMode })}
-          aria-label="Logo 配色"
+          aria-label={gameColorControls ? '公司 Logo 配色' : 'Logo 配色'}
         />
       </div>
       {group.colorMode === 'custom' && onEffectColorChange ? <label className="control-row"><span>颜色</span><input className="color-input" type="color" value={effectColor ?? '#ffffff'} onChange={(event) => onEffectColorChange(event.target.value)} aria-label="Logo 自定义颜色" /></label> : null}
+      </>}
       <div className="toolbar-line compact">
         <label className="control-label small">位置</label>
         <Select
-          value={group.placement === 'custom' ? group.lastExplicitPlacement ?? 'corner-right' : group.placement}
-          options={PLACEMENT_OPTIONS}
+          value={group.placement}
+          options={group.placement === 'custom' ? [...PLACEMENT_OPTIONS, { value: 'custom', label: '手动位置', disabled: true }] : PLACEMENT_OPTIONS}
           onChange={(value) => {
             const placement = value as Exclude<BrandPlacement, 'custom'>;
             patch({ placement, lastExplicitPlacement: placement, manualOffset: undefined });

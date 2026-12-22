@@ -4,6 +4,7 @@ import {
   createInitialCropState,
   clampCropState,
   computeFitScale,
+  getLogoManualOffset,
   getLogoPlacementBounds,
   panCropState,
   resolveBoardBrandAssets,
@@ -109,6 +110,7 @@ export function FocusWorkspace({
   const [spacePressed, setSpacePressed] = useState(false);
   const draftBrandLayer = { ...brandLayer, ...session.draft.brandLayer, logoEffect: session.draft.brandLayer.logoEffect };
   const assets = resolveBoardBrandAssets({ boardBrandState: session.draft.brand, brandCatalog, brandLayer: draftBrandLayer });
+  const standaloneGame = session.draft.brand.logo.mode === 'game-only' ? assets.gameLogo : undefined;
   const stageScale = getFocusViewScale(viewport.zoom);
   const crop = session.draft.previewState.crop;
   const minScale = computeFitScale(asset, spec, session.draft.previewState.fitMode);
@@ -146,7 +148,7 @@ export function FocusWorkspace({
         else if (event.key === 'ArrowDown') dy = step;
         if (dx !== 0 || dy !== 0) {
           event.preventDefault();
-          const nextOffset = { x: (logo.manualOffset?.x ?? selectionRect.x) + dx, y: (logo.manualOffset?.y ?? selectionRect.y) + dy };
+          const nextOffset = getLogoManualOffset(standaloneGame, { x: selectionRect.x + dx, y: selectionRect.y + dy }, selectionRect.width);
           onSessionChange(updateFocusLogo(session, { ...logo, placement: 'custom', manualOffset: nextOffset }));
         }
       }
@@ -160,7 +162,7 @@ export function FocusWorkspace({
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
     };
-  }, [onCancel, session, selectionRect, spacePressed]);
+  }, [onCancel, session, selectionRect, spacePressed, standaloneGame]);
 
   useLayoutEffect(() => {
     const stage = stageFrameRef.current;
@@ -202,13 +204,13 @@ export function FocusWorkspace({
   function updateFocusLogoFromFabric(next: { x: number; y: number; scale: number }, scaledRect: { width: number; height: number }) {
     const logo = session.draft.brand.logo;
     const position = brandSettings.snapEnabled
-      ? snapLogoGroupPosition({ width: spec.width, height: spec.height }, scaledRect, next, brandSettings.snapThreshold / stageScale, constraintMode)
+      ? snapLogoGroupPosition({ width: spec.width, height: spec.height }, scaledRect, next, brandSettings.snapThreshold / stageScale, constraintMode, standaloneGame)
       : next;
     onSessionChange(updateFocusLogo(session, {
       ...logo,
       placement: 'custom',
       customSizingPlacement: logo.placement === 'custom' ? logo.customSizingPlacement : logo.placement,
-      manualOffset: { x: position.x, y: position.y },
+      manualOffset: getLogoManualOffset(standaloneGame, position, scaledRect.width),
       scale: next.scale
     }));
   }
@@ -239,13 +241,13 @@ export function FocusWorkspace({
       const rect = plan.logoGroupRect;
       if (!rect) return;
       const raw = { x: rect.x + canvasDx, y: rect.y + canvasDy };
-      const next = brandSettings.snapEnabled ? snapLogoGroupPosition({ width: spec.width, height: spec.height }, rect, raw, brandSettings.snapThreshold / stageScale, constraintMode) : raw;
+      const next = brandSettings.snapEnabled ? snapLogoGroupPosition({ width: spec.width, height: spec.height }, rect, raw, brandSettings.snapThreshold / stageScale, constraintMode, standaloneGame) : raw;
       const logo = session.draft.brand.logo;
       onSessionChange(updateFocusLogo(session, {
         ...logo,
         placement: 'custom',
         customSizingPlacement: logo.placement === 'custom' ? logo.customSizingPlacement : logo.placement,
-        manualOffset: next
+        manualOffset: getLogoManualOffset(standaloneGame, next, rect.width)
       }));
       return;
     }

@@ -4,6 +4,7 @@ import {
   BRAND_LANGUAGE_OPTIONS,
   PRESET_TEMPLATES,
   applyLanguageLogoScale,
+  buildBoardRenderPlan,
   buildOutputFileName,
   classifyAspect,
   createDefaultCprState,
@@ -481,10 +482,19 @@ export function MediaWorkbench({ active, sharedState }: { active: boolean; share
   function applyLogoToSameAsset() { requestBrandScope('logo', 'same-asset'); }
   function applyCprToSameAsset() { requestBrandScope('cpr', 'same-asset'); }
 
+  const controlsAsset = focusSession ? focusAsset : selectedAsset;
+  const controlsPreview = focusSession?.draft.previewState ?? selectBoardPreviewState(previewStates, selectedBoardKey);
+  const controlsLayer = focusSession ? { ...brandLayer, ...focusSession.draft.brandLayer, logoGroup: controlsLogoGroup } : selectedBoardLayer;
+  const mappingPlan = controlsAssets.gameLogo?.logoPixels && controlsAsset && controlsSpec && controlsPreview
+    ? buildBoardRenderPlan({
+      asset: controlsAsset, spec: controlsSpec, previewState: controlsPreview, brandLayer: controlsLayer,
+      gameLogoAsset: controlsAssets.gameLogo, companyLogoAsset: controlsAssets.companyLogo
+    }) : undefined;
   const brandControls = <BrandControlsPanel
-    logoGroup={focusSession?.draft.brand.logo ?? selectedLogoGroup}
+    mappingPlan={mappingPlan}
+    logoGroup={controlsLogoGroup}
     cprState={focusSession?.draft.brand.cpr ?? selectedCprState}
-    brandLayer={focusSession ? { ...brandLayer, ...focusSession.draft.brandLayer, logoEffect: focusSession.draft.brandLayer.logoEffect } : selectedBoardLayer}
+    brandLayer={controlsLayer}
     brandSettings={brandSettings}
     gameLogoAsset={controlsAssets.gameLogo}
     logoScaleMax={logoScaleMax}

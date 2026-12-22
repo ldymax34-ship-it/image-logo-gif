@@ -4,6 +4,7 @@ export type BrandAssetType = 'logo' | 'cpr';
 export type BrandAssetSourceKind = 'svg' | 'image';
 
 export type BrandEffectState = {
+  logoLook?: import('./logoMapping').LogoLook;
   colorEnabled: boolean;
   color: string;
   strokeEnabled: boolean;
@@ -28,6 +29,7 @@ export type BrandAsset = {
   language: BrandLanguage;
   svgText?: string;
   sourceUrl?: string;
+  logoPixels?: ImageData;
   viewBox?: string;
   viewBoxSize?: {
     width: number;
