@@ -10,7 +10,7 @@ permissions:
 
 env:
   PREVIEW_RELEASE_REPOSITORY: ldymax34-ship-it/ldymax34-ship-it-brand-material-workbench-releases
-  PREVIEW_RELEASE_NOTES: 改善 RTX 3060 等显卡的视频导出兼容性，显卡加速不可用时提示原因更清楚。新版支持一键重启更新。本次需要下载完整安装包，更新前请保存工作。
+  PREVIEW_RELEASE_NOTES: 支持导入五语种新版 Logo，原版可随时切回。新增四套渐变和自定义配色，拖动 Logo 就能看到适合当前位置的配色建议。请在「设置 → Logo 与语种」中导入亮色版素材。更新前请保存工作。
 
 jobs:
   prepare:

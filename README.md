@@ -6,7 +6,9 @@
 
 ## 当前状态
 
-0.9.7 适用于 Windows x64 与 macOS Apple Silicon。Windows 的 NVIDIA H.264 硬件编码使用 NVENC 11.1，目标最低 NVIDIA 驱动为 471.41。硬件探测失败时可查看 FFmpeg 的首条错误。安装包及更新说明见 [GitHub Releases](https://github.com/ldymax34-ship-it/image-logo-gif/releases)。
+1.0.0 支持在「设置 → Logo 与语种 → 导入亮色版」中一次加载五语种新版 Logo，保留内置原版。新版支持四套渐变、自定义三色和局部配色推荐。新版素材仅在当前工作区生效，需另行导入。
+
+适用于 Windows x64 与 macOS Apple Silicon。Windows 的 NVIDIA H.264 硬件编码使用 NVENC 11.1，目标最低 NVIDIA 驱动为 471.41。硬件探测失败时可查看 FFmpeg 的首条错误。安装包及更新说明见 [GitHub Releases](https://github.com/ldymax34-ship-it/image-logo-gif/releases)。
 
 `0.9.0` 是既有 Logo / CPR 业务逻辑与 Render Plan 的冻结基线，不再表示当前安装包版本。后续工具入口和交互优化保持现有 Render Plan 与导出链路，`v1.0` 仍作为后续独立升级里程碑。
 
