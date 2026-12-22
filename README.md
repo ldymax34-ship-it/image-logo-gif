@@ -6,13 +6,13 @@
 
 ## 当前状态
 
-1.0.0 内置五语种新版 Logo，可在「设置 → Logo 与语种」中切回原版。新版支持四套渐变、自定义三色和局部配色推荐。发布页另附五语种 PNG 压缩包。
+1.0.0 内置五语种新版 Logo，可在「设置 → Logo 与语种」中切回原版。新版支持四套渐变、自定义三色和局部配色推荐。[1.0.0 发布页](https://github.com/ldymax34-ship-it/image-logo-gif/releases/tag/v1.0.0)另附[五语种 PNG 压缩包](https://cnb.cool/YTT_mgbox/brand-material-workbench-releases/-/releases/download/preview/BrandMaterialWorkbench_1.0.0_Logos.zip)。
 
 构建时运行 `bash scripts/prepare-logo-set.sh` 校验并解压发布用的 Logo 包，或将五张 PNG 放入 `src/core/brand/bundled/`。签名构建会自动执行这一步。运行时不联网获取素材。未准备新版素材的源码工作区使用原版。
 
 适用于 Windows x64 与 macOS Apple Silicon。Windows 的 NVIDIA H.264 硬件编码使用 NVENC 11.1，目标最低 NVIDIA 驱动为 471.41。硬件探测失败时可查看 FFmpeg 的首条错误。安装包及更新说明见 [GitHub Releases](https://github.com/ldymax34-ship-it/image-logo-gif/releases)。
 
-`0.9.0` 是既有 Logo / CPR 业务逻辑与 Render Plan 的冻结基线，不再表示当前安装包版本。后续工具入口和交互优化保持现有 Render Plan 与导出链路，`v1.0` 仍作为后续独立升级里程碑。
+`0.9.0` 是 Logo / CPR 业务逻辑与 Render Plan 的冻结基线。1.0.0 沿用现有 Render Plan 与导出链路。
 
 首次启动默认进入“品宣工具箱”：Logo 与版式、自定义构图、图片水印、视频水印与「视频转 GIF」各自拥有独立入口（首页生产工具卡与左侧导航），其中「视频转 GIF」为单视频流程——选一个 MP4/MOV、截取一段区间、选输出倾向并点「计算预览」确认单帧与体积估算，再设定输出宽度与帧率，导出不超过 8,000,000 字节（十进制 8 MB）的 GIF。水印工具提供图片与视频模式；设置可选择下次启动打开工具箱首页、Logo 与版式、自定义构图、图片水印、视频水印、视频转 GIF 或上次使用的工具。进入 Logo 与版式后，原有设媒与自定义构图工作流、模块导航与导出行为保持不变，并可随时返回工具箱。
 
